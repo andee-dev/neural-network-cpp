@@ -2,8 +2,10 @@
 #include "matrix.hpp" // The public header must support repeated inclusion.
 
 #include <cmath>
+#include <cstdint>
 #include <initializer_list>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -22,15 +24,15 @@ void expectThrow(Operation operation)
     throw std::runtime_error("Expected exception was not thrown");
 }
 
-void expectMatrix(const Matrix& matrix, int rows, int cols,
+void expectMatrix(const Matrix& matrix, uint32_t rows, uint32_t cols,
                   std::initializer_list<double> values)
 {
     require(matrix.getRows() == rows, "Incorrect row count");
     require(matrix.getCols() == cols, "Incorrect column count");
     require(values.size() == static_cast<unsigned>(rows * cols), "Invalid test data");
     auto value = values.begin();
-    for (int row = 0; row < rows; ++row)
-        for (int col = 0; col < cols; ++col)
+    for (uint32_t row = 0; row < rows; ++row)
+        for (uint32_t col = 0; col < cols; ++col)
             require(std::abs(matrix.at(row, col) - *value++) < 1e-12,
                     "Incorrect matrix element");
 }
@@ -43,7 +45,8 @@ void testAccessAndFill()
     matrix.at(1, 2) = 7;
     const Matrix& view = matrix;
     require(view.at(1, 2) == 7, "Mutable access did not update storage");
-    for (const auto& index : {std::pair<int, int>{-1, 0}, {2, 0}, {0, -1}, {0, 3}}) {
+    constexpr auto maxIndex = std::numeric_limits<uint32_t>::max();
+    for (const auto& index : {std::pair<uint32_t, uint32_t>{maxIndex, 0}, {2, 0}, {0, maxIndex}, {0, 3}}) {
         expectThrow<std::out_of_range>([&] { matrix.at(index.first, index.second); });
         expectThrow<std::out_of_range>([&] { view.at(index.first, index.second); });
     }
@@ -178,6 +181,44 @@ void testInPlaceOperations()
     expectMatrix(scalar, 1, 1, {9});
 }
 
+void testTransposeMultiply()
+{
+    Matrix left(3, 2), right(3, 2), column(3, 1);
+    const double leftValues[] = {1, 2, 3, 4, 5, 6};
+    const double rightValues[] = {7, 8, 9, 10, 11, 12};
+    for (uint32_t r = 0; r < 3; ++r) {
+        for (uint32_t c = 0; c < 2; ++c) {
+            left.at(r, c) = leftValues[r * 2 + c];
+            right.at(r, c) = rightValues[r * 2 + c];
+        }
+        column.at(r, 0) = r + 1;
+    }
+
+    expectMatrix(left.transposeMultiply(right), 2, 2, {89, 98, 116, 128});
+    expectMatrix(left.transposeMultiply(column), 2, 1, {22, 28});
+    expectMatrix(left.transposeMultiply(left), 2, 2, {35, 44, 44, 56});
+    expectMatrix(left, 3, 2, {1, 2, 3, 4, 5, 6});
+    expectMatrix(right, 3, 2, {7, 8, 9, 10, 11, 12});
+    expectMatrix(column, 3, 1, {1, 2, 3});
+
+    Matrix transposedLeft(2, 3), transposedRight(2, 3);
+    for (uint32_t r = 0; r < 3; ++r)
+        for (uint32_t c = 0; c < 2; ++c) {
+            transposedLeft.at(c, r) = left.at(r, c);
+            transposedRight.at(c, r) = right.at(r, c);
+        }
+    transposedLeft.transpose();
+    transposedRight.transpose();
+    expectMatrix(transposedLeft.transposeMultiply(transposedRight), 2, 2, {89, 98, 116, 128});
+    expectMatrix(transposedLeft, 3, 2, {1, 2, 3, 4, 5, 6});
+    expectMatrix(transposedRight, 3, 2, {7, 8, 9, 10, 11, 12});
+
+    Matrix mismatch(2, 1, 0.0);
+    expectThrow<std::invalid_argument>([&] { left.transposeMultiply(mismatch); });
+    Matrix emptyLeft(0, 2), emptyRight(0, 1);
+    expectMatrix(emptyLeft.transposeMultiply(emptyRight), 2, 1, {0, 0});
+}
+
 void testTransposeAssignment()
 {
     Matrix original(2, 3);
@@ -222,6 +263,7 @@ int main()
         testSignedMatrixArithmetic();
         testVectorArithmetic();
         testInPlaceOperations();
+        testTransposeMultiply();
         testTransposeAssignment();
         testPrint();
         std::cout << "All Matrix tests passed\n";

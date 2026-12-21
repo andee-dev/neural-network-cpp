@@ -1,13 +1,16 @@
 #pragma once
 
+#include <cstdint>
 #include <functional>
+#include <stdexcept>
+#include <memory>
 
 class Matrix
 {
 public:
-    Matrix(int rows, int cols);
-    Matrix(int rows, int cols, double value);
-    Matrix(int rows, int cols, std::function<double()> getValue);
+    Matrix(uint32_t rows, uint32_t cols);
+    Matrix(uint32_t rows, uint32_t cols, double value);
+    Matrix(uint32_t rows, uint32_t cols, std::function<double()> getValue);
     Matrix(const Matrix& other);
     Matrix(Matrix&& other) noexcept;
     ~Matrix();
@@ -15,20 +18,19 @@ public:
     Matrix& operator=(const Matrix& other);
     Matrix& operator=(Matrix&& other) noexcept;
 
-    int getRows() const;
-    int getCols() const;
-    //double& at(int row, int col);
-    //const double& at(int row, int col) const;
-    double& at(int row, int col)
+    uint32_t getRows() const;
+    uint32_t getCols() const;
+
+    double& at(uint32_t row, uint32_t col)
     {
-        if (row < 0 || row >= rows_ || col < 0 || col >= cols_)
+        if (row >= rows_ || col >= cols_)
             throw std::out_of_range("Index out of range");
         return data_[row * rowStride_ + col * colStride_];
     }
 
-    const double& at(int row, int col) const
+    const double& at(uint32_t row, uint32_t col) const
     {
-        if (row < 0 || row >= rows_ || col < 0 || col >= cols_)
+        if (row >= rows_ || col >= cols_)
             throw std::out_of_range("Index out of range");
         return data_[row * rowStride_ + col * colStride_];
     }
@@ -38,6 +40,7 @@ public:
     Matrix operator+(const Matrix& other) const;
     Matrix operator-(const Matrix& other) const;
     Matrix operator*(const Matrix& other) const;
+    Matrix transposeMultiply(const Matrix& other) const;
 
     void operator+=(const Matrix& other);
     void operator-=(const Matrix& other);
@@ -47,9 +50,9 @@ public:
     void transpose();
 
 private:
-    int rows_;
-    int cols_;
-    int rowStride_;
-    int colStride_ = 1;
-    double* data_;
+    uint32_t rows_;
+    uint32_t cols_;
+    uint32_t rowStride_;
+    uint32_t colStride_ = 1;
+    std::unique_ptr<double[]> data_;
 };
