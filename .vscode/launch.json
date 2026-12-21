@@ -1,0 +1,13 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug error test",
+      "type": "lldb",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/training_xor",
+      "args": [],
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}
