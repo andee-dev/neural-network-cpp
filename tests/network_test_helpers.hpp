@@ -1,5 +1,5 @@
 #pragma once
-#include "Network.hpp"
+#include "FeedForwardNetwork.hpp"
 #include <cmath>
 #include <stdexcept>
 
@@ -7,7 +7,7 @@ namespace network_test {
 // Observe a stored delta through db = -rate * delta on an independent copy.
 // This checks errors and backward together; fixed parameter-update tests also
 // check backward independently against precalculated numbers.
-inline Matrix storedDelta(Network network, unsigned layer, double rate)
+inline Matrix storedDelta(FeedForwardNetwork network, unsigned layer, double rate)
 {
     if (rate == 0.0) throw std::runtime_error("Observation requires nonzero rate");
     Matrix before = network.biases().at(layer - 1);
@@ -17,7 +17,7 @@ inline Matrix storedDelta(Network network, unsigned layer, double rate)
     return before;
 }
 
-inline void deterministic(Network& network)
+inline void deterministic(FeedForwardNetwork& network)
 {
     auto weights = network.weights();
     auto biases = network.biases();
@@ -29,7 +29,7 @@ inline void deterministic(Network& network)
 
 // Construct a target giving the requested output delta. Targets here are
 // algebraic fixtures, not classification labels restricted to [0,1].
-inline Matrix propagate(Network& network, const Matrix& input,
+inline Matrix propagate(FeedForwardNetwork& network, const Matrix& input,
                         const Matrix& incoming, unsigned layer, double rate)
 {
     const Matrix output = network.predict(input);
@@ -40,8 +40,8 @@ inline Matrix propagate(Network& network, const Matrix& input,
         const double a = output.at(r, 0);
         target.at(r, 0) = a - incoming.at(r, 0) / (a * (1.0 - a));
     }
-    network.errors(target);
-    network.layerErrors(layer);
+    network.outputLayerError(target);
+    network.hiddenLayerError(layer);
     return storedDelta(network, layer, rate);
 }
 }

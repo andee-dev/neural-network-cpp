@@ -42,7 +42,7 @@ void expectThrow(Operation operation)
 void testShape(std::initializer_list<uint32_t> layers, uint32_t layer,
                int nextNeurons, int hiddenNeurons)
 {
-    Network network(layers, 0.1);
+    FeedForwardNetwork network(layers, 0.1);
     network_test::deterministic(network);
     Matrix input(*layers.begin(), 1), incoming(nextNeurons, 1);
     input.fill(0.25);
@@ -54,7 +54,7 @@ void testShape(std::initializer_list<uint32_t> layers, uint32_t layer,
 
 void testAlgebra(const std::string& name)
 {
-    Network network({2, 3, 2}, 0.1);
+    FeedForwardNetwork network({2, 3, 2}, 0.1);
     network_test::deterministic(network);
     Matrix input(2, 1), a(2, 1), b(2, 1);
     input.fill(0.25);
@@ -107,7 +107,7 @@ void testAlgebra(const std::string& name)
 
 void testInvalidLayer(uint32_t layer)
 {
-    Network network({2, 3, 2}, 0.1);
+    FeedForwardNetwork network({2, 3, 2}, 0.1);
     Matrix input(2, 1), incoming(2, 1);
     input.fill(0.25);
     incoming.fill(0.5);
@@ -128,7 +128,7 @@ int main(int argc, char** argv)
         else if (name == "zero_errors" || name == "linearity" ||
                  name == "repeatable" || name == "input_preservation") testAlgebra(name);
         else if (name == "no_hidden_layer") {
-            Network network({2, 2}, 0.1);
+            FeedForwardNetwork network({2, 2}, 0.1);
             Matrix input(2, 1), incoming(2, 1);
             input.fill(0.25);
             incoming.fill(0.5);

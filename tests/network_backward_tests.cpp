@@ -1,4 +1,4 @@
-#include "Network.hpp"
+#include "FeedForwardNetwork.hpp"
 
 #include <cstdint>
 #include <iostream>
@@ -25,16 +25,16 @@ void expectThrow(Operation operation)
 void testValid(std::initializer_list<uint32_t> layers, uint32_t layer,
                double rate = 0.1, double delta = 0.25)
 {
-    Network network(layers, rate);
+    FeedForwardNetwork network(layers, rate);
     Matrix input(*layers.begin(), 1);
     input.fill(0.5);
     network.forward(input);
     Matrix output = network.predict(input);
     Matrix target = output;
     if (delta != 0.0) target.fill(0.75);
-    network.errors(target);
+    network.outputLayerError(target);
     for (uint32_t l = static_cast<uint32_t>(layers.size()) - 2; l >= layer; --l)
-        network.layerErrors(l);
+        network.hiddenLayerError(l);
     const auto beforeWeights = network.weights();
     const auto beforeBiases = network.biases();
     network.backward(layer);
@@ -48,16 +48,16 @@ void testValid(std::initializer_list<uint32_t> layers, uint32_t layer,
         }
     }
     network.forward(input);
-    network.errors(target);
+    network.outputLayerError(target);
     for (uint32_t l = static_cast<uint32_t>(layers.size()) - 2; l >= layer; --l)
-        network.layerErrors(l);
+        network.hiddenLayerError(l);
     network.backward(layer);
     require(input.at(0, 0) == 0.5, "Training pass changed the input");
 }
 
 void testInvalidLayer(uint32_t layer)
 {
-    Network network({2, 3, 1}, 0.1);
+    FeedForwardNetwork network({2, 3, 1}, 0.1);
     Matrix input(2, 1), errors(1, 1);
     input.fill(0.5);
     errors.fill(0.25);

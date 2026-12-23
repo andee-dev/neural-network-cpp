@@ -1,4 +1,4 @@
-#include "Network.hpp"
+#include "FeedForwardNetwork.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -15,7 +15,7 @@ void require(bool condition, const char* message)
 
 int main(int argc, char** argv)
 {
-    Network xorModel({2, 2, 1}, 0.1);
+    FeedForwardNetwork xorModel({2, 2, 1}, 0.1);
     int value = 0;
 
     std::vector<Matrix> inputs = {

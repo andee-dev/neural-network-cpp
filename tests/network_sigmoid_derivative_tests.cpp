@@ -1,4 +1,4 @@
-#include "Network.hpp"
+#include "FeedForwardNetwork.hpp"
 
 #include <cmath>
 #include <initializer_list>
@@ -35,7 +35,7 @@ void check(int rows, int cols, std::initializer_list<double> values,
            std::initializer_list<double> expected)
 {
     require(values.size() == static_cast<unsigned>(rows * cols), "Invalid fixture");
-    Network network({2, 1}, 0.1);
+    FeedForwardNetwork network({2, 1}, 0.1);
     Matrix activations(rows, cols);
     auto value = values.begin();
     for (int row = 0; row < rows; ++row)
@@ -62,7 +62,7 @@ void check(int rows, int cols, std::initializer_list<double> values,
 
 void testFiniteDifference()
 {
-    Network network({1, 1}, 0.1);
+    FeedForwardNetwork network({1, 1}, 0.1);
     for (double z : {-5.0, -1.0, 0.0, 1.0, 5.0}) {
         const auto sigmoid = [](double x) { return 1.0 / (1.0 + std::exp(-x)); };
         Matrix activation(1, 1);

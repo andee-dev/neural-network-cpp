@@ -1,4 +1,4 @@
-#include "Network.hpp"
+#include "FeedForwardNetwork.hpp"
 
 #include <iostream>
 #include <stdexcept>
@@ -12,7 +12,7 @@ void require(bool condition, const char* message)
 
 void testShape(std::initializer_list<uint32_t> layers)
 {
-    Network network(layers, 0.1);
+    FeedForwardNetwork network(layers, 0.1);
     Matrix input(*layers.begin(), 1);
     for (uint32_t row = 0; row < input.getRows(); ++row)
         input.at(row, 0) = (row % 2 == 0 ? 0.75 : -0.25);
@@ -23,7 +23,7 @@ void testShape(std::initializer_list<uint32_t> layers)
 // successive valid calls complete; numerical repeatability is not observable.
 void testRepeatedCalls()
 {
-    Network network({2, 2, 1}, 0.1);
+    FeedForwardNetwork network({2, 2, 1}, 0.1);
     Matrix input(2, 1), other(2, 1);
     input.fill(0.25);
     other.fill(-0.75);
@@ -34,7 +34,7 @@ void testRepeatedCalls()
 
 void testInputUnchanged()
 {
-    Network network({3, 2}, 0.1);
+    FeedForwardNetwork network({3, 2}, 0.1);
     Matrix input(3, 1);
     input.at(0, 0) = -0.5;
     input.at(1, 0) = 0.0;
@@ -47,7 +47,7 @@ void testInputUnchanged()
 
 void testInputLifetime()
 {
-    Network network({2, 2}, 0.1);
+    FeedForwardNetwork network({2, 2}, 0.1);
     {
         Matrix input(2, 1);
         input.fill(0.5);
@@ -63,7 +63,7 @@ void testInputLifetime()
 
 void testInvalidShape(int rows, int cols)
 {
-    Network network({3, 2}, 0.1);
+    FeedForwardNetwork network({3, 2}, 0.1);
     Matrix input(rows, cols);
     input.fill(0.5);
     try {

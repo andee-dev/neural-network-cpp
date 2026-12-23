@@ -1,4 +1,4 @@
-#include "Network.hpp"
+#include "FeedForwardNetwork.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -12,7 +12,7 @@ void require(bool condition, const char* message)
     if (!condition) throw std::runtime_error(message);
 }
 
-double prediction(Network& network, const Matrix& input)
+double prediction(FeedForwardNetwork& network, const Matrix& input)
 {
     const Matrix result = network.predict(input);
     require(result.getRows() == 1 && result.getCols() == 1,
@@ -36,7 +36,7 @@ std::vector<Matrix> samples(int rows, int cols, double value, int count = 1)
 
 void testLearning(double target)
 {
-    Network network({1, 1}, 1.0);
+    FeedForwardNetwork network({1, 1}, 1.0);
     auto inputs = samples(1, 1, 0.5);
     auto targets = samples(1, 1, target);
     const double before = prediction(network, inputs[0]);
@@ -50,7 +50,7 @@ void testLearning(double target)
 
 void testNoUpdate(bool zeroRate)
 {
-    Network network({2, 3, 1}, zeroRate ? 0.0 : 0.5);
+    FeedForwardNetwork network({2, 3, 1}, zeroRate ? 0.0 : 0.5);
     auto inputs = samples(2, 1, 0.25, 2);
     auto targets = samples(1, 1, 1.0, 2);
     const double before = prediction(network, inputs[0]);
@@ -61,7 +61,7 @@ void testNoUpdate(bool zeroRate)
 
 void testPreservation()
 {
-    Network network({2, 3, 1}, 0.5);
+    FeedForwardNetwork network({2, 3, 1}, 0.5);
     auto inputs = samples(2, 1, 0.25, 2);
     auto targets = samples(1, 1, 0.75, 2);
     inputs[1].fill(-0.5);
@@ -82,8 +82,8 @@ void testPreservation()
 
 void testSplitEpochs()
 {
-    Network network({1, 1}, 0.5);
-    Network split = network;
+    FeedForwardNetwork network({1, 1}, 0.5);
+    FeedForwardNetwork split = network;
     auto inputs = samples(1, 1, 0.5);
     auto targets = samples(1, 1, 0.0);
     // A single sample removes any dependence on shuffling or batch order.
@@ -96,7 +96,7 @@ void testSplitEpochs()
 
 void testInvalid(const std::string& name)
 {
-    Network network({2, 3, 1}, 0.5);
+    FeedForwardNetwork network({2, 3, 1}, 0.5);
     auto inputs = samples(2, 1, 0.5);
     auto targets = samples(1, 1, 1.0);
     int epochs = 1;

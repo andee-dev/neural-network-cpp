@@ -48,22 +48,22 @@ void expect(const Matrix& actual, const Matrix& expected, const std::string& lab
                  label + "[" + std::to_string(r) + "," + std::to_string(c) + "]");
 }
 
-// All expectations are fixed constants, calculated independently of Network.
+// All expectations are fixed constants, calculated independently of FeedForwardNetwork.
 // x=(0.5,-0.25); z_hidden=(0,0); a_hidden=(0.5,0.5);
 // z_output=(0,0); a_output=(0.5,0.5); y=(1,0); C=0.25.
 // delta_output=(-0.125,0.125).
 // W_output^T delta_output=(-0.125,0.125).
 // delta_hidden=(-0.03125,0.03125).
-Network fixture(double rate = 0.2)
+FeedForwardNetwork fixture(double rate = 0.2)
 {
-    Network network({2, 2, 2}, rate);
+    FeedForwardNetwork network({2, 2, 2}, rate);
     network.setWeights({matrix(2, 2, {0.2, 0.4, 0.6, 1.2}),
                         matrix(2, 2, {0.4, -0.4, -0.6, 0.6})});
     network.setBiases({matrix(2, 1, {0, 0}), matrix(2, 1, {0, 0})});
     return network;
 }
 
-void expectParameters(const Network& network, bool hiddenUpdated, bool outputUpdated)
+void expectParameters(const FeedForwardNetwork& network, bool hiddenUpdated, bool outputUpdated)
 {
     if (network.weights().size() != 2 || network.biases().size() != 2)
         throw std::runtime_error("Incorrect parameter counts");
@@ -81,7 +81,7 @@ void expectParameters(const Network& network, bool hiddenUpdated, bool outputUpd
 
 void testNonzeroBias(bool costOnly)
 {
-    Network network({2, 2}, 0.2);
+    FeedForwardNetwork network({2, 2}, 0.2);
     network.setWeights({matrix(2, 2, {0.4, -0.2, 0.1, 0.3})});
     network.setBiases({matrix(2, 1, {0.2, -0.1})});
     const Matrix input = matrix(2, 1, {1, 2});
@@ -99,7 +99,7 @@ void testCase(const std::string& name)
 {
     if (name == "forward_nonzero_bias") { testNonzeroBias(false); return; }
     if (name == "cost_nonzero_bias") { testNonzeroBias(true); return; }
-    Network network = fixture(name == "zero_rate" ? 0.0 : 0.2);
+    FeedForwardNetwork network = fixture(name == "zero_rate" ? 0.0 : 0.2);
     const Matrix input = matrix(2, 1, {0.5, -0.25});
     const Matrix target = matrix(2, 1, {1, 0});
     const Matrix delta = matrix(2, 1, {-0.125, 0.125});
@@ -112,25 +112,25 @@ void testCase(const std::string& name)
         expectParameters(network, false, false);
     } else if (name == "output_errors") {
         network.forward(input);
-        network.errors(target);
+        network.outputLayerError(target);
         expect(network_test::storedDelta(network, 2, 0.2), delta, "output delta");
     } else if (name == "hidden_errors") {
         network.forward(input);
         // This API call uses mathematical neuron-layer index 1 for the hidden
         // layer: weights_[1] connects it to the output layer.
-        network.errors(target);
-        network.layerErrors(1);
+        network.outputLayerError(target);
+        network.hiddenLayerError(1);
         expect(network_test::storedDelta(network, 1, 0.2), matrix(2, 1, {-0.03125, 0.03125}), "hidden delta");
         expectParameters(network, false, false);
     } else if (name == "backward_output") {
         network.forward(input);
-        network.errors(target);
+        network.outputLayerError(target);
         network.backward(2);
         expectParameters(network, false, true);
     } else if (name == "backward_hidden") {
         network.forward(input);
-        network.errors(target);
-        network.layerErrors(1);
+        network.outputLayerError(target);
+        network.hiddenLayerError(1);
         network.backward(1);
         expectParameters(network, true, false);
     } else if (name == "train_one_step" || name == "zero_rate" || name == "zero_epochs") {

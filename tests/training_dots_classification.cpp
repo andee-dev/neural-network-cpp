@@ -1,4 +1,4 @@
-#include "Network.hpp"
+#include "FeedForwardNetwork.hpp"
 
 #include <cmath>
 #include <numbers>
@@ -44,7 +44,7 @@ int main(int argc, char** argv)
         targets.emplace_back(Matrix(1, 1, y>curveY ? 1.0 : 0.0));
     }
 
-    Network curveModel({2, 100, 100, 1}, 0.1);
+    FeedForwardNetwork curveModel({2, 100, 100, 1}, 0.1);
     curveModel.train(inputs, targets, 1000);
 
     int correct = 0;

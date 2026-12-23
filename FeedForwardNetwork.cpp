@@ -1,4 +1,4 @@
-#include "Network.hpp"
+#include "FeedForwardNetwork.hpp"
 #include <cmath>
 #include <stdexcept>
 #include <random>
@@ -8,13 +8,17 @@
 std::random_device rd;
 std::mt19937 gen(rd());
 
-Network::Network(std::initializer_list<uint32_t> layers, double rate)
+FeedForwardNetwork::FeedForwardNetwork(std::initializer_list<uint32_t> layers, double rate)
 {
     if(rate < 0)
         throw std::invalid_argument("Learning rate must be positive");
 
     if(layers.size() < 2)
-        throw std::invalid_argument("Network must have at least input and output layers");
+        throw std::invalid_argument("FeedForwardNetwork must have at least input and output layers");
+
+    for(auto layer : layers)
+        if(layer == 0 or layer > 10000)
+            throw std::invalid_argument("Layer size must be positive and reasonable");
 
     layers_ = layers;
     learningRate_ = rate;
@@ -42,11 +46,11 @@ Network::Network(std::initializer_list<uint32_t> layers, double rate)
     }
 }
 
-Network::~Network()
+FeedForwardNetwork::~FeedForwardNetwork()
 {
 }
 
-void Network::train(const std::vector<Matrix>& inputs, const std::vector<Matrix>& targets, int epochs)
+void FeedForwardNetwork::train(const std::vector<Matrix>& inputs, const std::vector<Matrix>& targets, int epochs)
 {
     if(inputs.empty() || targets.empty())
         throw std::invalid_argument("Inputs and targets cannot be empty");
@@ -67,12 +71,12 @@ void Network::train(const std::vector<Matrix>& inputs, const std::vector<Matrix>
         for(int i = 0; i < inputs.size(); ++i)
         {
             forward(inputs[i]);
-            this->errors(targets[i]);
+            this->outputLayerError(targets[i]);
             for (auto l = layers_.size() - 1; l > 0; --l)
             {
                 if (l > 1)
                 {
-                    layerErrors(l - 1);
+                    hiddenLayerError(l - 1);
                     backward(l);
                 }
                 else
@@ -84,18 +88,17 @@ void Network::train(const std::vector<Matrix>& inputs, const std::vector<Matrix>
     }
 }
 
-Matrix Network::predict(const Matrix& input)
+Matrix FeedForwardNetwork::predict(const Matrix& input)
 {
     forward(input);
     return activations_.back();
 }
 
-void Network::forward(const Matrix& input)
+void FeedForwardNetwork::forward(const Matrix& input)
 {
     if(input.getRows() != layers_[0] or input.getCols() != 1)
         throw std::invalid_argument("Input size does not match network input layer");
 
-    //auto weightedInputs = biases_;
     activations_[0] = input;
 
     for(int l = 0; l < layers_.size()-1; ++l)
@@ -110,12 +113,16 @@ void Network::forward(const Matrix& input)
                 weightedInputs_[l].at(i, 0) += activation * weight;
             }
             weightedInputs_[l].at(i, 0) += biases_[l].at(i, 0);
-            activations_[l+1].at(i, 0) = 1.0 / (1.0 + std::exp(-weightedInputs_[l].at(i, 0)));
+            activations_[l+1].at(i, 0) = sigmoid(weightedInputs_[l].at(i, 0));
         }
     }
 }
 
-void Network::backward(const uint32_t layer)
+double FeedForwardNetwork::sigmoid(const double z) const {
+   return 1.0 / (1.0 + std::exp(-z));
+}
+
+void FeedForwardNetwork::backward(const uint32_t layer)
 {
     if(layer >= layers_.size() or layer == 0)
         throw std::out_of_range("Layer index out of range for backward");
@@ -137,29 +144,36 @@ void Network::backward(const uint32_t layer)
     }
 }
 
-void Network::errors(const Matrix& target)
+void FeedForwardNetwork::outputLayerError(const Matrix& target)
 {
     const Matrix& output = activations_.back();
 
     if(output.getRows() != target.getRows() || output.getCols() != 1 || target.getCols() != 1)
         throw std::invalid_argument("Output and target size do not match");
 
-    errors_.back() = output;
-    errors_.back() -= target;
-    errors_.back().hadamard(sigmoidDerivative(output));
+    auto delta = lossGradient(output, target);
+    delta.hadamard(sigmoidDerivative(output));
+    errors_.back() = std::move(delta);
 }
 
-Matrix Network::sigmoidDerivative(const Matrix& a)
+Matrix FeedForwardNetwork::lossGradient(const Matrix& a, const Matrix& y)
+{
+    Matrix grad = a;
+    grad -= y;
+    return grad;
+}
+
+Matrix FeedForwardNetwork::sigmoidDerivative(const Matrix& a)
 {
     auto copy = a;
     copy.hadamard(Matrix(a.getRows(), a.getCols(), 1) - a);
     return copy;
 }
 
-void Network::layerErrors(const uint32_t layer)
+void FeedForwardNetwork::hiddenLayerError(const uint32_t layer)
 {
     if(layer >= layers_.size() - 1)
-        throw std::out_of_range("Layer index out of range for layerErrors");
+        throw std::out_of_range("Layer index out of range for hiddenLayerError");
 
     if(weights_.size() <= layer)
         throw std::out_of_range("Weights for the next layer are not available");
@@ -167,30 +181,39 @@ void Network::layerErrors(const uint32_t layer)
     if(activations_.size() <= layer)
         throw std::out_of_range("Activations for the next layer are not available");
 
-    weights_[layer].transpose();
-    auto restore = scope_exit([this, layer] { weights_[layer].transpose(); });
-    errors_[layer] = std::move(weights_[layer] * errors_[layer+1]);
-    errors_[layer].hadamard(sigmoidDerivative(activations_[layer]));
+    
+    auto delta = activationGradient(weights_[layer], errors_[layer+1]);
+    delta.hadamard(sigmoidDerivative(activations_[layer]));
+    errors_[layer] = std::move(delta);
 }
 
-// Access internal parameters
-const std::vector<Matrix>& Network::weights() const
+Matrix FeedForwardNetwork::activationGradient(const Matrix& weights, const Matrix& errors) {
+    return weights.transposeMultiply(errors);
+}
+
+const std::vector<Matrix>& FeedForwardNetwork::weights() const
 {
     return weights_;
 }
 
-const std::vector<Matrix>& Network::biases() const
+const std::vector<Matrix>& FeedForwardNetwork::biases() const
 {
     return biases_;
 }
 
 // Set deterministic parameters for testing
-void Network::setWeights(const std::vector<Matrix>& weights)
+void FeedForwardNetwork::setWeights(const std::vector<Matrix>& weights)
 {
     weights_ = weights;
 }
 
-void Network::setBiases(const std::vector<Matrix>& biases)
+void FeedForwardNetwork::setBiases(const std::vector<Matrix>& biases)
 {
     biases_ = biases;
+}
+
+std::unique_ptr<Network> Network::createFeedForwardNetwork(
+    std::initializer_list<uint32_t> layers, double rate)
+{
+    return std::make_unique<FeedForwardNetwork>(layers, rate);
 }

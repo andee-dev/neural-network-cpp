@@ -10,7 +10,7 @@ target_include_directories(matrix PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}")
 target_compile_features(matrix PUBLIC cxx_std_23)
 set_target_properties(matrix PROPERTIES CXX_EXTENSIONS OFF)
 
-add_library(network Network.cpp)
+add_library(network FeedForwardNetwork.cpp)
 target_link_libraries(network PUBLIC matrix)
 
 include(CTest)
@@ -31,7 +31,7 @@ if(BUILD_TESTING)
 
     add_executable(network_error_tests tests/network_error_tests.cpp)
     target_link_libraries(network_error_tests PRIVATE network)
-    foreach(case IN ITEMS single_neuron mixed_signs perfect_prediction saturated_outputs fractional_targets near_saturation no_averaging mismatched_rows mismatched_columns row_vectors multiple_columns)
+    foreach(case IN ITEMS gradient single_neuron mixed_signs perfect_prediction saturated_outputs fractional_targets near_saturation no_averaging mismatched_rows mismatched_columns row_vectors multiple_columns)
         add_test(NAME error_${case} COMMAND network_error_tests ${case})
     endforeach()
 
